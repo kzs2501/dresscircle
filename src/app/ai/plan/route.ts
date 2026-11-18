@@ -13,6 +13,7 @@
  * `ai_unavailable`, and the page answers without AI.
  */
 import { clientIpHeaderFrom, clientKeyOf } from "@/core/client-key";
+import { isFromThisSite, isJson, readUpTo } from "@/core/request-guards";
 import { createSlidingWindowStore, type RateLimit } from "@/core/sliding-window";
 import * as z from "@/core/zod";
 import { PROBLEM_CATALOG, PROBLEM_CONTENT_TYPE, problemTypeFor, type ProblemCode } from "@/contract/problems";
@@ -57,51 +58,6 @@ function problem(
       },
     },
   );
-}
-
-/**
- * Whether the request comes from one of this site's own pages. A browser says where a
- * request comes from (`Sec-Fetch-Site`, `Origin`) and a page can't change it; a request
- * that says nothing isn't from a browser, and meets the per-client limits like any other.
- */
-function isFromThisSite(request: Request) {
-  const site = request.headers.get("sec-fetch-site");
-  if (site !== null && site !== "same-origin") return false;
-  const origin = request.headers.get("origin");
-  return origin === null || origin === new URL(request.url).origin;
-}
-
-/**
- * A JSON body. A page on another site can send plain text or a form without asking the
- * browser first; JSON makes the browser ask, and this route never says yes.
- */
-const isJson = (request: Request) =>
-  (request.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() === "application/json";
-
-/** The body as text, or null once it passes `limit` bytes: a large body is never read whole. */
-async function readUpTo(request: Request, limit: number): Promise<string | null> {
-  if (Number(request.headers.get("content-length")) > limit) return null;
-  if (!request.body) return "";
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done: isDone, value } = await reader.read();
-    if (isDone) break;
-    size += value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const body = new Uint8Array(size);
-  let at = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, at);
-    at += chunk.byteLength;
-  }
-  return new TextDecoder().decode(body);
 }
 
 /** Why a request failed, for the log: never the request's text, nor anything the model wrote. */

@@ -113,3 +113,25 @@ test(
     expect((await request.get("/_next/image?url=%2Ficons%2Ficon-192.png&w=64&q=75")).status()).toBe(404);
   },
 );
+
+test(
+  "server mode's API takes writes only from the site's own pages, and nothing it answers is cached (SEC-01, SEC-02)",
+  { tag: "@both" },
+  async ({ request, databaseUrl }) => {
+    test.skip(databaseUrl === null, "the sandbox's API runs in the browser, not here");
+    const hold = { eventSlug: "lakeside-lights", items: [{ tierId: "llf-day", quantity: 1 }] };
+    const crossSite = await request.post("/api/holds", {
+      headers: { "Sec-Fetch-Site": "cross-site", Origin: "https://evil.example" },
+      data: hold,
+    });
+    expect(crossSite.status()).toBe(403);
+    const asText = await request.post("/api/holds", {
+      headers: { "Content-Type": "text/plain" },
+      data: JSON.stringify(hold),
+    });
+    expect(asText.status()).toBe(422);
+    const order = await request.get("/api/orders/ord_0000000000000000");
+    expect(order.status()).toBe(404);
+    expect(order.headers()["cache-control"]).toBe("no-store");
+  },
+);
