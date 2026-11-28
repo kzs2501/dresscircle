@@ -6,6 +6,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A hijacked release is usually caught and pulled within days, so a new version waits
+    # before it's proposed: a week for a major. Security updates don't wait.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
     open-pull-requests-limit: 5
     groups:
       minor-and-patch:
@@ -31,6 +36,10 @@ updates:
     directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
+    # An action runs with the workflow's token, and Dependabot can't tell an action's
+    # major from its patch here, so every new version waits a week.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]
