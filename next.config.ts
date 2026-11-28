@@ -51,6 +51,11 @@ const contentSecurityPolicy = ({ isWasmAllowed }: { isWasmAllowed: boolean }) =>
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    // What it blocks is reported to this site's /csp-report (SEC-03). report-uri alone: every
+    // browser sends it, and one that also sees report-to ignores report-uri, while headless
+    // Chromium was never seen to deliver a report-to report (over http or https), so that
+    // path couldn't be checked. The route takes both formats.
+    "report-uri /csp-report",
   ].join("; ");
 
 const permissionsPolicy = ({ isCameraAllowed }: { isCameraAllowed: boolean }) =>

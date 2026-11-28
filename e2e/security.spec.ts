@@ -45,6 +45,8 @@ test(
     expect(headers["content-security-policy"]).not.toContain("razorpay");
     expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
     expect(headers["cross-origin-resource-policy"]).toBe("same-origin");
+    // What the policy blocks is reported to the site's own /csp-report (SEC-03).
+    expect(headers["content-security-policy"]).toContain("report-uri /csp-report");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
