@@ -119,6 +119,9 @@
     "uuid": "11.1.1",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
+    },
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "^14.0.6"
     }
   },
   "allowScripts": {
