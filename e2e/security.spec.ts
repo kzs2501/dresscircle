@@ -44,6 +44,7 @@ test(
     // No third party is let in unless Razorpay is the provider (e2e/razorpay.spec.ts).
     expect(headers["content-security-policy"]).not.toContain("razorpay");
     expect(headers["cross-origin-opener-policy"]).toBe("same-origin");
+    expect(headers["cross-origin-resource-policy"]).toBe("same-origin");
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
@@ -111,6 +112,26 @@ test(
     expect((await request.get("/icons/icon-192.png")).status()).toBe(200);
     // GHSA-2464-fhr4-w9xw was in this endpoint. The app has no use for it.
     expect((await request.get("/_next/image?url=%2Ficons%2Ficon-192.png&w=64&q=75")).status()).toBe(404);
+  },
+);
+
+test(
+  "every kind of file says only this site's pages may load it (SEC-11)",
+  { tag: "@both" },
+  async ({ page, request }) => {
+    // Cross-Origin-Resource-Policy: another site's page can't load these into itself (as an
+    // image or a script, say), so their bytes never reach its process. The browser enforces
+    // it; what's checked here is that each kind of response carries it. (A browser test of
+    // the refusal can't run locally: Chromium's local-network rules refuse such a load to
+    // localhost before the header is read.)
+    await page.goto("/");
+    const script = await page.locator('script[src^="/_next/static/"]').first().getAttribute("src");
+    expect(script).not.toBeNull();
+    for (const path of ["/", "/icons/icon-192.png", script ?? "", "/.well-known/security.txt"]) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()["cross-origin-resource-policy"], path).toBe("same-origin");
+    }
   },
 );
 

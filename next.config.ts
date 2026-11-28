@@ -62,6 +62,10 @@ const SECURITY_HEADERS = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: permissionsPolicy({ isCameraAllowed: false }) },
   { key: "Cross-Origin-Opener-Policy", value: isRazorpayBuild ? "same-origin-allow-popups" : "same-origin" },
+  // Another site's page can't load these files into itself, so their bytes never reach its
+  // process. Nothing here is meant to be embedded elsewhere; link previews are fetched by
+  // servers, which don't apply it.
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   // For browsers that predate `frame-ancestors`.
   { key: "X-Frame-Options", value: "DENY" },
   // HTTPS only, for two years, subdomains included. Vercel sends this too; saying it
