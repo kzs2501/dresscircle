@@ -4,6 +4,16 @@
  * world every time.
  */
 
+/**
+ * A number in [0, 1), like `Math.random`, but from the platform's cryptographic generator:
+ * for anything someone could gain by guessing, such as a ticket's code. `Math.random`'s
+ * next numbers can be worked out from a few it gave before.
+ */
+export function secureRandom() {
+  const [value = 0] = crypto.getRandomValues(new Uint32Array(1));
+  return value / 4_294_967_296;
+}
+
 /** mulberry32: a tiny seeded generator returning numbers in [0, 1). */
 export function seededRandom(seed: number) {
   let state = seed >>> 0;

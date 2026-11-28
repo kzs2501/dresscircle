@@ -25,6 +25,7 @@ import { createPostgresRateLimit } from "./postgres/rate-limit";
 import { createRazorpayWebhookReceiver, sendDueCommands, sweepClosedCheckouts } from "./postgres/razorpay";
 import { serverConfigFrom } from "./server-config";
 import { clientKeyOf } from "@/core/client-key";
+import { secureRandom } from "@/core/random";
 
 /** Where the simulated provider's webhooks are addressed: they're handled in-process. */
 const INTERNAL_ORIGIN = "http://dresscircle.internal";
@@ -258,7 +259,7 @@ export function getServerApi(): Promise<ServerApi> {
       {
         now: Date.now,
         newId: (prefix) => `${prefix}_${randomUUID().replaceAll("-", "").slice(0, 16)}`,
-        random: Math.random,
+        random: secureRandom,
         signTicket: config.signTicket,
       },
       {

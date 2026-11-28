@@ -11,6 +11,7 @@ import { createBackend, type Backend } from "@/backend/backend";
 import { createInitialState, deserializeState, SANDBOX_STORAGE_KEY, serializeState } from "@/backend/domain/state";
 import { signDemoTicket } from "@/core/demo-ticket-key";
 import { STORAGE_KEYS } from "@/core/persisted-names";
+import { secureRandom } from "@/core/random";
 
 let sandboxInstance: Backend | null = null;
 
@@ -98,7 +99,7 @@ function startRuntime(sandbox: Backend) {
 export function getSandbox(): Backend {
   if (!sandboxInstance) {
     sandboxInstance = createBackend(
-      { now: Date.now, newId, newToken, random: Math.random, signTicket: signDemoTicket },
+      { now: Date.now, newId, newToken, random: secureRandom, signTicket: signDemoTicket },
       load() ?? createInitialState("happy", Date.now()),
     );
     startRuntime(sandboxInstance);
