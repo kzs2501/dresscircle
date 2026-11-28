@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getResponse } from "msw";
 import { and, eq, isNull } from "drizzle-orm";
 import { TEST_CARDS } from "@/backend/domain/payments";
@@ -264,7 +264,8 @@ describe("receiving webhooks", () => {
     expect(response.status).toBe(400);
   });
 
-  it("refuses forged, altered, replayed and unsigned webhooks, and changes nothing", async () => {
+  it("refuses forged, altered, replayed and unsigned webhooks, changes nothing, and says why in the log", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { orderId, paymentId } = await paidOrder();
     const genuine = webhookFor(paymentId);
     const attempts = [
@@ -274,10 +275,20 @@ describe("receiving webhooks", () => {
       post(genuine.body, null),
       post(genuine.body, "t=1,v1=not-hex"),
     ];
+    const details: string[] = [];
     for (const response of await Promise.all(attempts)) {
       expect(response.status).toBe(400);
-      expect(problemSchema.parse(await response.json()).code).toBe("invalid_signature");
+      const problem = problemSchema.parse(await response.json());
+      expect(problem.code).toBe("invalid_signature");
+      details.push(problem.detail);
     }
     expect(await backend.getOrder(orderId)).toMatchObject({ ok: true, value: { status: "pending" } });
+
+    // One line each, by its reason alone: never the body, the payment, nor the secret.
+    const logged = warn.mock.calls.map(([line]) => String(line));
+    expect(logged.toSorted()).toEqual(details.map((detail) => `[webhooks] Refused a webhook: ${detail}`).toSorted());
+    expect(logged.join("\n")).not.toContain(SECRET);
+    expect(logged.join("\n")).not.toContain(paymentId);
+    warn.mockRestore();
   });
 });

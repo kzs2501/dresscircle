@@ -76,7 +76,12 @@ export function createWebhookReceiver(db: Database, deps: ServerDeps, secret: st
   return {
     async receive(rawBody: string, signature: string | null): Promise<Result<WebhookOutcome>> {
       const verified = verifyWebhook(secret, rawBody, signature, deps.now());
-      if (!verified.ok) return verified;
+      if (!verified.ok) {
+        // Said in the log by its reason alone (never its body, nor the secret), as Razorpay's
+        // are: the provider is the only other party who'd know, and it retries in silence.
+        console.warn(`[webhooks] Refused a webhook: ${verified.error.detail}`);
+        return verified;
+      }
       const outcome = await receiveWebhook(db, deps, verified.value);
       // Not acknowledged, so the provider sends it again later.
       if (outcome === "unknown-payment") {
