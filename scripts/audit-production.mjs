@@ -7,16 +7,9 @@
  */
 import { spawnSync } from "node:child_process";
 
-const ACCEPTED = new Map([
-  [
-    "GHSA-fc5q-39xc-vjpf",
-    // Added 18 Nov 2026. A ReDoS in picomatch, widened on 17 Nov to every version, with
-    // no fixed release. It reaches the production tree only as vite's, an optional peer
-    // of msw, and nothing that runs (in the browser or on the server) loads vite or
-    // compiles a glob from input. Remove once picomatch ships a fix.
-    "picomatch via vite, an optional peer of msw; not loaded at runtime",
-  ],
-]);
+// None today. The last, GHSA-fc5q-39xc-vjpf (picomatch via vite, added 18 Nov 2026), was
+// withdrawn by GitHub that day and went on 28 Nov. An entry: [id, why it can't apply here].
+const ACCEPTED = new Map([]);
 const FAILING = new Set(["high", "critical"]);
 
 const audit = spawnSync("npm", ["audit", "--omit=dev", "--json"], { encoding: "utf8" });
