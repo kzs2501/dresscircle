@@ -114,6 +114,13 @@ test(
   },
 );
 
+test("security.txt says where to report a problem (SEC-04)", { tag: "@both" }, async ({ request }) => {
+  const response = await request.get("/.well-known/security.txt");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^text\/plain/);
+  expect(await response.text()).toContain("Contact: https://github.com/kzs2501/dresscircle/security/advisories/new");
+});
+
 test(
   "server mode's API takes writes only from the site's own pages, and nothing it answers is cached (SEC-01, SEC-02)",
   { tag: "@both" },

@@ -1,0 +1,8 @@
+# Dress Circle, a portfolio project. Please report a security problem privately,
+# through GitHub's advisory form, rather than in a public issue.
+Contact: https://github.com/kzs2501/dresscircle/security/advisories/new
+Expires: 2027-11-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://dresscircle.vercel.app/.well-known/security.txt
+Canonical: https://dresscircle-server.vercel.app/.well-known/security.txt
+Policy: https://github.com/kzs2501/dresscircle/blob/main/SECURITY.md
