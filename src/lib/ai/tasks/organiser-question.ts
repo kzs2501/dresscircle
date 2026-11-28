@@ -90,7 +90,7 @@ export function organiserQuestionTask(events: readonly QuestionEvent[], today: s
       notApplied: z.array(z.string().trim().min(1).max(60)).max(5),
     })
     .refine(({ from, to }) => from === null || to === null || from <= to, {
-      message: "The period ends before it starts.",
+      error: "The period ends before it starts.",
     });
 
   // Strict structured output's part of JSON Schema; dates' shapes and lengths are checked by Zod afterwards.

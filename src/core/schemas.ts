@@ -15,10 +15,10 @@ export const lineItemsSchema = z
   .array(lineItemSchema)
   .min(1, "Choose at least one ticket.")
   .refine((items) => items.reduce((total, item) => total + item.quantity, 0) <= MAX_TICKETS_PER_ORDER, {
-    message: `You can reserve up to ${MAX_TICKETS_PER_ORDER} tickets at a time.`,
+    error: `You can reserve up to ${MAX_TICKETS_PER_ORDER} tickets at a time.`,
   })
   .refine((items) => new Set(items.map((item) => item.tierId)).size === items.length, {
-    message: "Name each ticket type once, with how many of it.",
+    error: "Name each ticket type once, with how many of it.",
   });
 
 /** Particular seats, for an event with reserved seating: 1–6 of them, each once. */
@@ -26,7 +26,7 @@ export const seatIdsSchema = z
   .array(z.string().regex(SEAT_ID_PATTERN, "That isn’t a seat."))
   .min(1, "Choose at least one seat.")
   .max(MAX_TICKETS_PER_ORDER, `You can reserve up to ${MAX_TICKETS_PER_ORDER} seats at a time.`)
-  .refine((seatIds) => new Set(seatIds).size === seatIds.length, { message: "Each seat can be chosen once." });
+  .refine((seatIds) => new Set(seatIds).size === seatIds.length, { error: "Each seat can be chosen once." });
 
 /** Long enough for any real name; short enough to fit in a ticket's QR code. */
 export const MAX_NAME_LENGTH = 100;

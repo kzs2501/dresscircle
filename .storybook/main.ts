@@ -16,8 +16,9 @@ const config: StorybookConfig = {
       ...config.build,
       rolldownOptions: {
         ...config.build?.rolldownOptions,
-        onwarn(warning, warn) {
-          if (warning.code !== "MODULE_LEVEL_DIRECTIVE") warn(warning);
+        onLog(level, log, handler) {
+          if (level === "warn" && log.code === "MODULE_LEVEL_DIRECTIVE") return;
+          handler(level, log);
         },
       },
     },
