@@ -8,6 +8,25 @@ const workflows = readdirSync(".github/workflows")
   .filter((name) => name.endsWith(".yml"))
   .map((name) => ({ name, text: readFileSync(`.github/workflows/${name}`, "utf8") }));
 
+const composites = readdirSync(".github/actions").map((name) => ({
+  name,
+  text: readFileSync(`.github/actions/${name}/action.yml`, "utf8"),
+}));
+
+/** Each `run:` command in a workflow or action, a block's lines included. */
+function runCommands(text: string) {
+  const lines = text.split("\n");
+  return lines.flatMap((line, at) => {
+    const run = /^(\s*)(?:- )?run:\s*(.*)$/.exec(line);
+    if (!run) return [];
+    const indent = run[1]?.length ?? 0;
+    if (!/^[|>]/.test(run[2] ?? "")) return [run[2] ?? ""];
+    const rest = lines.slice(at + 1);
+    const end = rest.findIndex((next) => next.trim() !== "" && next.search(/\S/) <= indent);
+    return [(end === -1 ? rest : rest.slice(0, end)).join("\n")];
+  });
+}
+
 /** Each `actions/checkout` step in a workflow, as its own lines: the `uses` line and what's indented under it. */
 function checkoutSteps(text: string) {
   const lines = text.split("\n");
@@ -44,6 +63,19 @@ describe("every workflow", () => {
     expect(steps.length).toBeGreaterThan(0);
     for (const { name, step } of steps) {
       expect(step, name).toMatch(/\n\s+persist-credentials: false\s*(\n|$)/);
+    }
+  });
+
+  // An expression in a command is pasted into the script before the shell reads it, so a
+  // value someone else controls (a branch name, a title) could become a command. Values
+  // reach a command through env, where the shell only ever sees them as data.
+  it("passes values to commands through env, never pasted into them", () => {
+    const commands = [...workflows, ...composites].flatMap(({ name, text }) =>
+      runCommands(text).map((command) => ({ name, command })),
+    );
+    expect(commands.length).toBeGreaterThan(0);
+    for (const { name, command } of commands) {
+      expect(command, name).not.toContain("${{");
     }
   });
 });
