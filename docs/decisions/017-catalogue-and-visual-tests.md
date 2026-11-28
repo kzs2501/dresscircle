@@ -70,6 +70,14 @@ in both themes, or caught a style change that moved something by a pixel.
     runs the same image on `ubuntu-24.04-arm`, which is free for public repos.
   - A unit test keeps CI's image tag equal to the installed Playwright, and the config
     refuses to run against any browser but Linux.
+  - **The image is named by digest too** (`…-noble@sha256:…`), in `ci.yml` only;
+    `scripts/visual.sh` reads it from there. A tag can be pushed again: `v1.65.0-noble`
+    was rebuilt between 5 and 11 November 2026, so the laptop and CI had quietly been
+    running different builds under one name. To bump Playwright, change the tag and the
+    digest together; the digest is the `Docker-Content-Digest` the registry returns for
+    `https://mcr.microsoft.com/v2/playwright/manifests/v<version>-noble`, asked with
+    `Accept: application/vnd.oci.image.index.v1+json` (one index for both architectures).
+    Run `npm run test:visual` before committing.
 - **What makes a screenshot repeatable:**
   - the clock is fixed (`page.clock.setFixedTime`); fixtures are relative to now, so
     they're fixed too, and live Storybook still looks right;

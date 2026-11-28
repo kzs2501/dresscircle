@@ -6,7 +6,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 version=$(node -p "require('@playwright/test/package.json').version")
-image="mcr.microsoft.com/playwright:v${version}-noble"
+# CI's image, digest and all, so both run the same build of it.
+image=$(grep -oE 'mcr\.microsoft\.com/playwright:v[^[:space:]]+' .github/workflows/ci.yml)
+case "$image" in
+  "mcr.microsoft.com/playwright:v${version}-noble@sha256:"*) ;;
+  *)
+    echo "CI's Playwright image ($image) isn't v${version}-noble pinned by digest." >&2
+    exit 1
+    ;;
+esac
 name="dresscircle-visual-$$"
 
 npm run build-storybook

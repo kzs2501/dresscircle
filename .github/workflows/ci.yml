@@ -164,11 +164,12 @@ jobs:
   visual:
     # Screenshots only compare on the machine that made them: the same OS, browser build,
     # fonts and CPU architecture. This is Playwright's Linux image on arm64, the same as
-    # `npm run test:visual` on an Apple-silicon laptop (ADR 017). A unit test keeps the
-    # tag in step with the installed Playwright. The image has its browsers already.
+    # `npm run test:visual` on an Apple-silicon laptop (ADR 017), which reads the image
+    # from this line. A unit test keeps the tag in step with the installed Playwright; the
+    # digest pins one build, since a tag can be pushed again. The image has its browsers.
     runs-on: ubuntu-24.04-arm
     container:
-      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe
       options: --user 1001 --ipc=host
     timeout-minutes: 20
     steps:

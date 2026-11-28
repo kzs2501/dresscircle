@@ -50,6 +50,20 @@ describe("the visual job", () => {
     expect(workflow).toContain(`image: mcr.microsoft.com/playwright:v${version}-noble`);
   });
 
+  // A tag can be pushed again (v1.65.0-noble was, between 5 and 11 November 2026), and a
+  // rebuilt image can render differently. The digest names one build for good.
+  it("names its image by digest as well as tag", () => {
+    expect(workflow).toMatch(
+      new RegExp(
+        `image: mcr\\.microsoft\\.com/playwright:v${version.replaceAll(".", "\\.")}-noble@sha256:[0-9a-f]{64}\\n`,
+      ),
+    );
+  });
+
+  it("shares that image with the local run, which reads it from this workflow", () => {
+    expect(readFileSync("scripts/visual.sh", "utf8")).toContain(".github/workflows/ci.yml");
+  });
+
   it("runs on arm64, where the baselines are made", () => {
     expect(workflow).toMatch(/visual:\n(?:.*\n)*?\s+runs-on: ubuntu-24\.04-arm\n/);
   });
