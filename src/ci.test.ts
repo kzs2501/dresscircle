@@ -1,9 +1,25 @@
 // @vitest-environment node
 /** The CI workflow agrees with the code it checks. */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
+const workflows = readdirSync(".github/workflows")
+  .filter((name) => name.endsWith(".yml"))
+  .map((name) => ({ name, text: readFileSync(`.github/workflows/${name}`, "utf8") }));
+
+/** Each `actions/checkout` step in a workflow, as its own lines: the `uses` line and what's indented under it. */
+function checkoutSteps(text: string) {
+  const lines = text.split("\n");
+  return lines.flatMap((line, at) => {
+    const step = /^(\s*)- uses: actions\/checkout@/.exec(line);
+    if (!step) return [];
+    const indent = step[1]?.length ?? 0;
+    const rest = lines.slice(at + 1);
+    const end = rest.findIndex((next) => next.trim() !== "" && next.search(/\S/) <= indent);
+    return [[line, ...(end === -1 ? rest : rest.slice(0, end))].join("\n")];
+  });
+}
 const { version } = JSON.parse(readFileSync("node_modules/@playwright/test/package.json", "utf8")) as {
   version: string;
 };
@@ -17,6 +33,18 @@ describe("the visual job", () => {
 
   it("runs on arm64, where the baselines are made", () => {
     expect(workflow).toMatch(/visual:\n(?:.*\n)*?\s+runs-on: ubuntu-24\.04-arm\n/);
+  });
+});
+
+describe("every workflow", () => {
+  // checkout leaves the job's token in .git/config for later steps to push with. Nothing
+  // here pushes, so no step after checkout (a dependency's script, say) gets to read it.
+  it("checks out without keeping the token", () => {
+    const steps = workflows.flatMap(({ name, text }) => checkoutSteps(text).map((step) => ({ name, step })));
+    expect(steps.length).toBeGreaterThan(0);
+    for (const { name, step } of steps) {
+      expect(step, name).toMatch(/\n\s+persist-credentials: false\s*(\n|$)/);
+    }
   });
 });
 
