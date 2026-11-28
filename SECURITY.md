@@ -4,7 +4,7 @@
 
 Please report it privately: on GitHub, open this repository's **Security** tab and
 choose **Report a vulnerability**. Please don't open a public issue. You'll hear back
-within a week.
+within a week. Both sites say the same in `/.well-known/security.txt` (RFC 9116).
 
 ## What's in scope
 
@@ -37,26 +37,27 @@ mode, `/api/*` is a real server on Postgres, and everything below applies.
 
 **What stands in the way**
 
-| Threat                                              | Defence                                                                                                                                                                                                    |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overselling under concurrency                       | Conditional updates and a unique index in Postgres ([ADR 018](docs/decisions/018-server-mode.md))                                                                                                          |
-| Holding every ticket (scalping)                     | A per-client rate limit on reserving, in Postgres, keyed by the IP a trusted proxy reports                                                                                                                 |
-| Paying twice, or replaying a payment                | Idempotency-Keys, claimed before the work and owned by their claim; the request compared by an HMAC without the CVC                                                                                        |
-| Card data on this server                            | None: with Razorpay, cards are typed into Razorpay's own frame; the simulated provider's card form is the sandbox's and the simulated server's                                                             |
-| Forged or replayed Razorpay payments                | Checkout's result is checked against its signature, then against Razorpay itself; a webhook is checked over its raw body, and acted on once by its event id                                                |
-| Keeping money that can't become tickets             | Every capture that can't is refunded through Razorpay's API, from an outbox that retries and never refunds twice                                                                                           |
-| Forged or replayed webhooks                         | HMAC-SHA256 over the raw body, a five-minute tolerance, a constant-time compare, and each event acted on once                                                                                              |
-| Changing the price                                  | Prices are worked out on the server from the catalogue; quantities, attendees and add-ons are checked against the hold                                                                                     |
-| Forged tickets                                      | Ed25519 signatures, checked at the door with public keys only; a production door never trusts the demo key                                                                                                 |
-| Refunded tickets                                    | Voided where they're refunded (the organisers' dashboard, sandbox only for now), and refused at doors that have synced the event's list                                                                    |
-| Script in someone else's page                       | React escapes text, and nothing renders HTML from data; the CSP loads scripts from this site only (inline ones are allowed, as below)                                                                      |
-| Clickjacking, sniffing, leaky referrers             | `frame-ancestors 'none'`, `nosniff`, `strict-origin-when-cross-origin`, HSTS                                                                                                                               |
-| Exhausting the server                               | 64 KB bodies, cut off as they arrive; bounded lengths and counts; Next's image optimiser off (on Vercel, the platform's own resizer answers instead, for this site's images only: no SVGs, no other sites) |
-| Leaking data through errors                         | Problems say what went wrong in general; logs name the query that failed, never its values                                                                                                                 |
-| A poisoned offline cache                            | The service worker caches only this site's content-hashed files, and only successful answers                                                                                                               |
-| The supply chain                                    | Locked dependencies, a production audit in CI, actions pinned by commit, least-privilege workflows, CodeQL                                                                                                 |
-| Another site's pages writing through their visitors | Writes to `/api` come only from this site's own pages: JSON, and `Sec-Fetch-Site` and `Origin` this site's (403 otherwise); webhooks and the scheduled delivery keep their own signatures                  |
-| Buyers' data kept by a cache                        | Every API answer is `Cache-Control: no-store`                                                                                                                                                              |
+| Threat                                              | Defence                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overselling under concurrency                       | Conditional updates and a unique index in Postgres ([ADR 018](docs/decisions/018-server-mode.md))                                                                                                                                                                               |
+| Holding every ticket (scalping)                     | A per-client rate limit on reserving, in Postgres, keyed by the IP a trusted proxy reports                                                                                                                                                                                      |
+| Paying twice, or replaying a payment                | Idempotency-Keys, claimed before the work and owned by their claim; the request compared by an HMAC without the CVC                                                                                                                                                             |
+| Card data on this server                            | None: with Razorpay, cards are typed into Razorpay's own frame; the simulated provider's card form is the sandbox's and the simulated server's                                                                                                                                  |
+| Forged or replayed Razorpay payments                | Checkout's result is checked against its signature, then against Razorpay itself; a webhook is checked over its raw body, and acted on once by its event id                                                                                                                     |
+| Keeping money that can't become tickets             | Every capture that can't is refunded through Razorpay's API, from an outbox that retries and never refunds twice                                                                                                                                                                |
+| Forged or replayed webhooks                         | HMAC-SHA256 over the raw body, a five-minute tolerance, a constant-time compare, and each event acted on once                                                                                                                                                                   |
+| Changing the price                                  | Prices are worked out on the server from the catalogue; quantities, attendees and add-ons are checked against the hold                                                                                                                                                          |
+| Forged tickets                                      | Ed25519 signatures, checked at the door with public keys only; a production door never trusts the demo key; ticket codes from the cryptographic generator                                                                                                                       |
+| Refunded tickets                                    | Voided where they're refunded (the organisers' dashboard, sandbox only for now), and refused at doors that have synced the event's list                                                                                                                                         |
+| Script in someone else's page                       | React escapes text, and nothing renders HTML from data; the CSP loads scripts from this site only (inline ones are allowed, as below), and what it blocks is reported to `/csp-report` and logged                                                                               |
+| Clickjacking, sniffing, leaky referrers             | `frame-ancestors 'none'`, `nosniff`, `strict-origin-when-cross-origin`, HSTS; `Cross-Origin-Resource-Policy: same-origin`, so another site's page can't load these files into itself                                                                                            |
+| Exhausting the server                               | 64 KB bodies, cut off as they arrive; bounded lengths and counts; Next's image optimiser off (on Vercel, the platform's own resizer answers instead, for this site's images only: no SVGs, no other sites)                                                                      |
+| Leaking data through errors                         | Problems say what went wrong in general; logs name the query that failed, never its values                                                                                                                                                                                      |
+| A poisoned offline cache                            | The service worker caches only this site's content-hashed files, and only successful answers                                                                                                                                                                                    |
+| The supply chain                                    | Locked dependencies, a production audit in CI, actions pinned by commit and Playwright's image by digest, workflows with least privilege that keep no token after checkout and pass values to commands only through `env`, Dependabot waiting days before a new release, CodeQL |
+| A secret's code bundled for the browser             | The files that hold secrets start with `import "server-only"`, and a build that bundles one for a client fails                                                                                                                                                                  |
+| Another site's pages writing through their visitors | Writes to `/api` come only from this site's own pages: JSON, and `Sec-Fetch-Site` and `Origin` this site's (403 otherwise); webhooks and the scheduled delivery keep their own signatures                                                                                       |
+| Buyers' data kept by a cache                        | Every API answer is `Cache-Control: no-store`                                                                                                                                                                                                                                   |
 
 **Accepted, on purpose**
 
@@ -86,6 +87,13 @@ mode, `/api/*` is a real server on Postgres, and everything below applies.
   its visitors' browsers spend it. The route can't be used as a model of one's own: it builds its task on the server, takes
   only a request's text, and answers only with choices from the catalogue's lists, so a
   request with instructions in it can't do anything.
+- **`/csp-report` takes a report from anyone,** as a report endpoint must. A report shows
+  no more than a page, a directive and what was blocked; the route logs that in one line
+  and keeps nothing, takes 8 KB a request and 30 requests a minute a client (per
+  instance), drops reports about any other site, and drops one written in a shape no
+  browser writes, so it can't forge a log line. The policy names `report-uri` alone:
+  a browser that also sees `report-to` ignores `report-uri`, and headless Chromium was
+  never seen to deliver a `report-to` report, so that path couldn't be checked.
 - **The assistant can't refund** ([ADR 027](docs/decisions/027-actions-the-organiser-confirms.md)): a
   request to refund only fills in a form. An owner reviews the exact orders and confirms,
   and each refund goes through the single refund's endpoint, with its permission check
@@ -98,19 +106,13 @@ mode, `/api/*` is a real server on Postgres, and everything below applies.
   every change (`scripts/audit-production.mjs`) and fails on any high or critical
   advisory, and Dependabot proposes updates weekly. An advisory that can't apply here,
   and has no fix yet, is listed in the script with the reason and when to remove it:
-  today, one picomatch ReDoS reached only through vite, an optional peer of msw that
-  nothing loads at runtime.
+  none today.
 - **Development tools are patched where a fix exists.** `overrides` in `package.json`
-  pins patched versions deep in the Lighthouse CI chain (`basic-ftp`, `tmp`, `uuid`),
-  and a current `esbuild` under `drizzle-kit`'s config loader, where the tools that use
-  them haven't caught up yet.
-- **Two advisories have no fix yet**, both in development tools that never see
-  untrusted input:
-  - `extract-zip` ≤ 2.0.1, the latest release (symlink path traversal), comes with
-    Puppeteer. Puppeteer only uses it to unpack a Chrome it downloads, and these
-    tools never download one: Lighthouse CI and the browser tests run a Chrome that's
-    already installed.
-  - `zod` 3.x (memory exhaustion on oversized collections), under Puppeteer's
-    WebDriver BiDi client. Lighthouse drives Chrome over the DevTools protocol, so
-    that client isn't used, and its input would be the local browser's own messages.
-    The app's own Zod is 4.x, which isn't affected.
+  pins patched versions deep in the Lighthouse CI chain (`basic-ftp`, `tmp`, `uuid`), a
+  current `esbuild` under `drizzle-kit`'s config loader, and glob 14 under Storybook's
+  docgen plugin, where the tools that use them haven't caught up yet.
+- **A new release waits before Dependabot proposes it:** three days, a week for a major or
+  an action. A hijacked release is usually pulled within days; security updates don't
+  wait.
+- **No advisory is open** (28 November 2026): `npm audit` reports nothing, development
+  tools included.

@@ -1,6 +1,6 @@
 # 009 — Security headers, and a Content Security Policy without nonces
 
-**Status:** Accepted. Amended by [019](019-offline-tickets-and-door-scanner.md): the door scanner, `/scan`, alone may use the camera and compile WebAssembly.
+**Status:** Accepted. Amended by [019](019-offline-tickets-and-door-scanner.md): the door scanner, `/scan`, alone may use the camera and compile WebAssembly. Amended 28 November 2026 by the security sweep: `Cross-Origin-Resource-Policy`, and violations reported (below).
 
 ## Context
 
@@ -40,3 +40,16 @@ Most pages here are static, and their speed is part of the point.
   its origins added to the policy, and the e2e test fails until they are.
 - Vercel's preview-only toolbar loads from `vercel.live`, which the policy blocks. It
   isn't widened for previews: production is what the policy protects.
+
+## Amended 28 November 2026 (the security sweep)
+
+- **`Cross-Origin-Resource-Policy: same-origin`** on every response: another site's page
+  can't load these files into itself, so their bytes never reach its process. Nothing
+  here is meant to be embedded elsewhere, and link previews are fetched by servers,
+  which don't apply it.
+- **Violations are reported** to `/csp-report` (`report-uri`), which logs one line per
+  report (site, path, directive, the blocked host or keyword) and keeps nothing; the
+  portfolio's policy reports there too. `report-to` isn't named: a browser that sees it
+  ignores `report-uri`, and headless Chromium never delivered a `report-to` report in a
+  local check, while `report-uri` arrived every time. The limits on what the route takes
+  are in `SECURITY.md`.
