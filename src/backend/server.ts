@@ -7,6 +7,7 @@
  * so both modes parse, refuse and reply identically. It's one function behind `handle`,
  * replaceable by any router that takes a `Request` and gives a `Response`.
  */
+import "server-only";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { getResponse } from "msw";
 import { http } from "msw/http";

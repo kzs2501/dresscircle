@@ -4,12 +4,19 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import path from "node:path";
 
+// `server-only` marks files a client file must never import (src/server-only.test.ts).
+// Next.js enforces it while building; under Vitest, which isn't a client, it's empty.
+const ALIASES = {
+  "@": path.resolve(import.meta.dirname, "src"),
+  "server-only": path.resolve(import.meta.dirname, "src/testing/server-only.ts"),
+};
+
 export default defineConfig({
   test: {
     projects: [
       {
         plugins: [react()],
-        resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+        resolve: { alias: ALIASES },
         test: {
           name: "unit",
           // UI tests run in jsdom; the simulated server's tests opt into node with a
@@ -24,7 +31,7 @@ export default defineConfig({
         },
       },
       {
-        resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+        resolve: { alias: ALIASES },
         test: {
           // The server backend, against real Postgres (`npm run db:up`, or DATABASE_URL):
           // each test file gets a fresh database, copied from a migrated template.
@@ -38,7 +45,7 @@ export default defineConfig({
       {
         // How well AI tasks are done (ADR 025), scored over fixed cases: `npm run eval:ai`.
         // Not in `npm test`: with EVAL_ENGINE=cloud it asks a real model.
-        resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+        resolve: { alias: ALIASES },
         test: { name: "evals", environment: "node", include: ["evals/**/*.eval.ts"] },
       },
       {

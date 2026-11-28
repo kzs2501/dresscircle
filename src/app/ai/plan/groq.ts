@@ -4,6 +4,7 @@
  * request, its answer held to the task's JSON Schema by Groq's strict structured output,
  * then checked again by the route. The key stays on the server.
  */
+import "server-only";
 import { exampleTurns, type AiTask } from "@/lib/ai/engine";
 
 export const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";

@@ -5,6 +5,7 @@
  * known webhook secret, sign tickets with the public demo key, or hash requests with a
  * key anyone can read here.
  */
+import "server-only";
 import { RAZORPAY_API_URL, type RazorpaySettings } from "@/backend/razorpay/settings";
 import { clientIpHeaderFrom } from "@/core/client-key";
 import { signDemoTicket } from "@/core/demo-ticket-key";

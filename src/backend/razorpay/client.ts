@@ -5,6 +5,7 @@
  * the buyer's details and the keys stay out of the logs (`postgres/db.ts`
  * describeError has the same rule).
  */
+import "server-only";
 import * as z from "@/core/zod";
 import type { RazorpaySettings } from "./settings";
 import { checkoutPayload, isRazorpaySignature } from "./signatures";
