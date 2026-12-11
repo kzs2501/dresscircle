@@ -111,8 +111,7 @@ mode, `/api/*` is a real server on Postgres, and everything below applies.
   pins patched versions deep in the Lighthouse CI chain (`basic-ftp`, `tmp`, `uuid`), a
   current `esbuild` under `drizzle-kit`'s config loader, and glob 14 under Storybook's
   docgen plugin, where the tools that use them haven't caught up yet.
-- **A new release waits before Dependabot proposes it:** three days, a week for a major or
-  an action. A hijacked release is usually pulled within days; security updates don't
-  wait.
+- **A new release waits a week before Dependabot proposes it.** A hijacked release is
+  usually pulled within days; security updates don't wait.
 - **No advisory is open** (28 November 2026): `npm audit` reports nothing, development
   tools included.

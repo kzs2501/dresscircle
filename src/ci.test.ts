@@ -102,10 +102,10 @@ describe("Dependabot", () => {
     .split(/\n {2}- package-ecosystem: /)
     .slice(1);
 
-  it("waits before proposing a new release, longer for a major or an action", () => {
+  it("waits a week before proposing a new release", () => {
     expect(ecosystems.map((block) => block.split("\n")[0])).toEqual(["npm", "github-actions"]);
     const [npm = "", actions = ""] = ecosystems;
-    expect(npm).toMatch(/\n {4}cooldown:\n {6}default-days: 3\n {6}semver-major-days: 7\n/);
+    expect(npm).toMatch(/\n {4}cooldown:\n {6}default-days: 7\n/);
     expect(actions).toMatch(/\n {4}cooldown:\n {6}default-days: 7\n/);
   });
 });
